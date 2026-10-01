@@ -142,14 +142,64 @@ rule all:
             species=[cfg["species"] for cfg in dataset_configs.values()],
             dataset=list(dataset_configs.keys()),
         ),
-        # circos plots (only for datasets with chr_bed + cytoband configured)
+        # within-population circos plots (only for datasets with chr_bed + cytoband configured)
         expand_1pop_circos(
             "results/plots/circos/{species}/{dataset}/{ppl}/{ppl}_positive_selection_circos_scores.png",
             anc_only=True,
-        ),
+        ) if POS_CIRCOS_TRACKS else [],
         expand_1pop_circos(
             "results/plots/circos/{species}/{dataset}/{ppl}/{ppl}_balancing_selection_circos_scores.png",
+        ) if BAL_CIRCOS_TRACKS else [],
+        # within-population upset plots
+        expand_dataset(
+            "results/plots/wp_upset/{species}/{dataset}/positive_selection/{dataset}.{method}.maf_{maf}.top_{cutoff}.upset.svg",
+            anc_only=True, **SELSCAN_KW,
         ),
+        expand_dataset(
+            "results/plots/wp_upset/{species}/{dataset}/positive_selection/{dataset}.{method}.{window}_{step}.top_{cutoff}.upset.svg",
+            **TAJIMAD_MOVING_KW,
+        ) if _MTJD_ON else [],
+        expand_dataset(
+            "results/plots/wp_upset/{species}/{dataset}/positive_selection/{dataset}.{method}.{window}_{step}.top_{cutoff}.upset.svg",
+            **TAJIMAD_WINDOWED_KW,
+        ) if _WTJD_ON else [],
+        expand_dataset(
+            "results/plots/wp_upset/{species}/{dataset}/balancing_selection/{dataset}.m_{core_frq}.b1.top_{cutoff}.upset.svg",
+            **BETASCAN_KW,
+        ),
+        expand_dataset(
+            "results/plots/wp_upset/{species}/{dataset}/balancing_selection/{dataset}.{method}.{window}_{step}.top_{cutoff}.upset.svg",
+            **TAJIMAD_MOVING_KW,
+        ) if _MTJD_ON else [],
+        expand_dataset(
+            "results/plots/wp_upset/{species}/{dataset}/balancing_selection/{dataset}.{method}.{window}_{step}.top_{cutoff}.upset.svg",
+            **TAJIMAD_WINDOWED_KW,
+        ) if _WTJD_ON else [],
+        # within-population matrix plots
+        expand_dataset(
+            "results/plots/wp_matrix/{species}/{dataset}/positive_selection/{dataset}.{method}.maf_{maf}.top_{cutoff}.matrix.svg",
+            anc_only=True, **SELSCAN_KW,
+        ),
+        expand_dataset(
+            "results/plots/wp_matrix/{species}/{dataset}/positive_selection/{dataset}.{method}.{window}_{step}.top_{cutoff}.matrix.svg",
+            **TAJIMAD_MOVING_KW,
+        ) if _MTJD_ON else [],
+        expand_dataset(
+            "results/plots/wp_matrix/{species}/{dataset}/positive_selection/{dataset}.{method}.{window}_{step}.top_{cutoff}.matrix.svg",
+            **TAJIMAD_WINDOWED_KW,
+        ) if _WTJD_ON else [],
+        expand_dataset(
+            "results/plots/wp_matrix/{species}/{dataset}/balancing_selection/{dataset}.m_{core_frq}.b1.top_{cutoff}.matrix.svg",
+            **BETASCAN_KW,
+        ),
+        expand_dataset(
+            "results/plots/wp_matrix/{species}/{dataset}/balancing_selection/{dataset}.{method}.{window}_{step}.top_{cutoff}.matrix.svg",
+            **TAJIMAD_MOVING_KW,
+        ) if _MTJD_ON else [],
+        expand_dataset(
+            "results/plots/wp_matrix/{species}/{dataset}/balancing_selection/{dataset}.{method}.{window}_{step}.top_{cutoff}.matrix.svg",
+            **TAJIMAD_WINDOWED_KW,
+        ) if _WTJD_ON else [],
         # cross-dataset jaccard heatmaps, only with at least two datasets
         expand(
             "results/plots/jaccard/positive_selection/{method}.maf_{maf}.top_{cutoff}.{level}.jaccard.svg",
@@ -175,6 +225,7 @@ rule all:
             "results/plots/jaccard/balancing_selection/{method}.{window}_{step}.top_{cutoff}.{level}.jaccard.svg",
             level=["datasets", "populations"], **TAJIMAD_WINDOWED_KW,
         ) if len({ds for ds, _sp, _pop, _rg in DATASET_1POP}) >= 2 else [],
+        # xp circos plots (only for datasets with chr_bed + cytoband configured)
         expand_2pop_circos(
             "results/plots/circos/{species}/{dataset}/{pair}/{pair}_xp_selection_circos_scores.png",
             anc_only=True,
