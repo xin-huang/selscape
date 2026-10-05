@@ -12,6 +12,12 @@ jobs:
         snakefile: workflow/Snakefile
         args: "--configfile .tests/ci/config/main.yaml --use-conda --show-failed-logs -j 2 --dry-run --conda-frontend conda"
         stagein: "conda config --set channel_priority strict"
+    - name: Test cross-dataset Jaccard plots (dry run)
+      uses: snakemake/snakemake-github-action@v1.25.1
+      with:
+        directory: .
+        snakefile: workflow/Snakefile
+        args: "--configfile .tests/ci/config/main.yaml --config datasets=[.tests/ci/config/ci_test.yaml,.tests/ci/config/ci_test_2.yaml] --use-conda --show-failed-logs -j 2 --dry-run --conda-frontend conda"
 
   Testing_human_minimal:
     runs-on: ubuntu-latest

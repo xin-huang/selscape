@@ -332,6 +332,12 @@ def betascan_labels(wildcards, type: str = "Manhattan Plot") -> dict[str, str]:
         "Type": type,
     }
 
+def _tajima_d_step(wildcards) -> str:
+    """Format the step size for moving or windowed Tajima's D."""
+    step_size = int(float(wildcards.step) * int(wildcards.window))
+    unit = "SNPs" if wildcards.method.startswith("moving") else "bp"
+    return f"{step_size} {unit}"
+
 def tajima_d_labels(wildcards, type: str = "Manhattan Plot") -> dict[str, str]:
     """Labels for Tajima's D plots (both windowed and moving)."""
     method_name = (
@@ -340,12 +346,11 @@ def tajima_d_labels(wildcards, type: str = "Manhattan Plot") -> dict[str, str]:
         else "Windowed Tajima's D"
     )
     window_unit = " SNPs" if wildcards.method.startswith("moving") else " bp"
-    step_size = int(float(wildcards.step) * int(wildcards.window))
     return {
         "Dataset": wildcards.dataset,
         "Population": wildcards.ppl,
         "Window": f"{wildcards.window}{window_unit}",
-        "Step": f"{step_size}{window_unit}",
+        "Step": _tajima_d_step(wildcards),
         "Threshold": _top_pct(wildcards),
         "Type": type,
     }
