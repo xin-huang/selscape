@@ -84,6 +84,9 @@ snakemake -c 1 --configfile config/main.yaml --report
 snakemake -c 1 --configfile config/main.yaml --report /path/to/my_report.html
 ```
 
+All results in the report are labeled with their dataset, so results of multiple datasets can be distinguished.
+Upset and matrix plots are listed under *Within-Population Overview* and *Cross-Population Overview*, and Jaccard plots under *Cross-Dataset Overview*.
+
 The report for the analysis of the example data can be found [here](report.html).
 
 ## Analyzing Your Own Data
@@ -143,11 +146,13 @@ HG00421	CHS
 If available, ancestral alleles enable polarized analyses (selscan, unfolded BetaScan/dadi):
 ```bash
 resources/data/{species}/ancestral_alleles/{ancestral_alleles_folder_name}
-├── anc_chr1.bed.gz
-├── anc_chr1.bed.gz.tbi
-├── anc_chr2.bed.gz
-└── anc_chr2.bed.gz.tbi
+├── anc_chr.1.bed.gz
+├── anc_chr.1.bed.gz.tbi
+├── anc_chr.2.bed.gz
+└── anc_chr.2.bed.gz.tbi
 ```
+
+The files must be named `{prefix}.{chromosome}.bed.gz`, where `{prefix}` is the `anc_alleles.prefix` value in the dataset config and `{chromosome}` is a value in `chromosomes`.
 
 **Format:** BED file with ancestral base in 4th column:
 ```
@@ -225,7 +230,7 @@ betascan_config: "config/betascan.yaml"
 dadi_config: "config/dadi-cli.yaml"
 scikit_allel_config: "config/scikit-allel.yaml"
 
-# Define population groups for DFE CI plots
+# Define population groups for DFE CI, upset, matrix and Jaccard plots
 population_groups:
   AFR:
     color: "color1"
@@ -249,6 +254,30 @@ snakemake -c 1 --configfile /path/to/your/main.yaml
 # HPC cluster (SLURM)
 snakemake -c 1 --configfile /path/to/your/main.yaml --profile config/slurm/ --j 50
 ```
+
+## Running with Apptainer
+
+`selscape` can also be run with [Apptainer](https://apptainer.org/), which provides all required software in a single container, so no conda environments need to be created.
+
+### 1. Build the Container
+```bash
+# Build the container from the definition file (may require --fakeroot, depending on your system)
+apptainer build selscape.sif Apptainer.def
+```
+
+### 2. Run Analysis
+```bash
+# Copy the example configs into the current directory
+apptainer exec selscape.sif cp -r /opt/selscape/config .
+
+# Run the workflow bundled in the container from a directory that contains your config/
+apptainer run selscape.sif -c 4 --configfile config/main.yaml
+
+# Use the container only as software environment for a local checkout of selscape
+apptainer exec selscape.sif snakemake -s workflow/Snakefile -c 4 --configfile config/main.yaml
+```
+
+Annovar is not included in the container and must still be placed into `resources/tools/` (see [Download Annovar](#download-annovar)).
 
 ## Running Specific Analyses
 
