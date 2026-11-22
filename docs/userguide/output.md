@@ -23,9 +23,9 @@ results/
 │
 └── plots/
     ├── circos/{species}/{dataset}/{ppl}/     # Selection analysis circos plots
+    ├── circos/{species}/{dataset}/{pair}/    # Cross-population selection circos plots
     ├── dfe/{species}/{dataset}/              # DFE CI plots
     ├── jaccard/{selection_type}/             # jaccard heatmap plots
-    ├── wp_go_matrix/{selection_type}/        # single population statistics go term matrix
     ├── wp_matrix/{species}/{dataset}/{selection_type}/     # single population statistics matrix
     ├── wp_upset/{species}/{dataset}/{selection_type}/      # single population statistics upset plot
     ├── xp_go_matrix/{species}/{dataset}/      # cross population statistics go term matrix
@@ -40,6 +40,7 @@ Throughout this documentation, file paths use the following wildcards:
 - `{dataset}`: Dataset name, i.e. the `dataset` value in the dataset config (e.g., "1kg_high_cov")
 - `{ppl}`: Population code (e.g., "YRI")
 - `{pair}`: Population pair (e.g., "YRI_CHS")
+- `{focal}`: Focal population of a population pair, i.e. the population with the selection signal (e.g., "YRI")
 - `{method}`: Selection statistic (e.g., "ihs", "windowed_tajima_d")
 - `{maf}`: Minor allele frequency (e.g., "0.05")
 - `{core_frq}`: Core allele frequency (e.g., "0.15")
@@ -91,6 +92,18 @@ results/positive_selection/selscan/{species}/{dataset}/2pop/{pair}/{method}_{maf
 Same format as within-population statistics.
 
 Positive values indicate a stronger extended-haplotype signal in the first population (e.g., YRI in YRI_CHS), and negative values indicate a stronger signal in the second population (e.g., CHS in YRI_CHS).
+
+#### Focal Population Outliers (XP-EHH, XP-nSL)
+
+**File path:**
+```
+results/positive_selection/selscan/{species}/{dataset}/2pop/{pair}/{method}_{maf}/{pair}.normalized.{method}.maf_{maf}.top_{cutoff}.focal_{focal}.outliers.scores
+```
+
+Same format as within-population statistics.
+
+The outliers of each population pair are split by the sign of their score and assigned to the population with the selection signal (the focal population): positive values to the first population (e.g., YRI in YRI_CHS) and negative values to the second population (e.g., CHS in YRI_CHS).
+The outliers of each focal population are annotated and tested for GO enrichment separately (see [Functional Annotation](#functional-annotation) and [GO Enrichment Analysis](#go-enrichment-analysis)), and are used for the cross-population [upset plots](#upset-plots) and [matrix plots](#matrix-plots).
 
 More information: [selscan](https://github.com/szpiech/selscan).
 
@@ -151,7 +164,7 @@ Similar format to windowed approach, but windows are defined by a fixed number o
 
 **File path:**
 ```
-results/positive_selection/scikit-allel/{species}/{dataset}/2pop/{pair}/delta_moving_tajima_d/{window}_{step}/{pair}.delta_moving_tajima_d.top_{cutoff}.outliers.scores
+results/positive_selection/scikit-allel/{species}/{dataset}/2pop/{pair}/delta_tajima_d/{window}_{step}/{pair}.delta_tajima_d.top_{cutoff}.outliers.scores
 ```
 
 **Example output:**
@@ -176,6 +189,18 @@ SNP             CHR     BP      delta_tajima_d  window_start    window_end      
 ![Delta Tajima's D Manhattan Plot](../images/delta_tajima_manhattan_plot.png)
 
 Large positive or negative delta Tajima’s D values indicate strong differences in the allele frequency spectrum between populations, which may be consistent with differential selection but can also be explained by demographic history. Here, windows are defined by a fixed number of SNPs.
+
+#### Focal Population Outliers (Delta Tajima's D)
+
+**File path:**
+```
+results/positive_selection/scikit-allel/{species}/{dataset}/2pop/{pair}/delta_tajima_d/{window}_{step}/{pair}.delta_tajima_d.top_{cutoff}.focal_{focal}.outliers.scores
+```
+
+Same format as delta Tajima's D.
+
+As for XP-EHH and XP-nSL, the outliers of each population pair are split by the sign of their score and assigned to the focal population.
+Since delta Tajima's D is the difference between the first and the second population, and lower Tajima's D values are consistent with positive selection, negative values are assigned to the first population (e.g., YRI in YRI_CHS) and positive values to the second population (e.g., CHS in YRI_CHS).
 
 More information: [scikit-allel](https://scikit-allel.readthedocs.io/en/stable/index.html).
 
@@ -270,6 +295,12 @@ Circos plots are used to visualize genome-wide selection signals across all anal
 **File path:** `results/plots/circos/{species}/{dataset}/{ppl}/{ppl}_balancing_selection_circos_scores.png`
 
 ![Balancing Selection Circos Plot](../images/CHS_balancing_selection_circos_scores.png)
+
+**File path:** `results/plots/circos/{species}/{dataset}/{pair}/{pair}_xp_selection_circos_scores.png`
+
+Cross-population circos plots show the cross-population statistics (XP-EHH, XP-nSL and delta Tajima's D) of a population pair.
+As in the Manhattan plots, positive and negative values indicate a stronger signal in the first and the second population, respectively.
+Circos plots are only generated for datasets with `chr_bed` and `cytoband` defined in the dataset config. Positive selection and cross-population circos plots additionally require ancestral alleles.
 
 More information: [pyCirclize](https://moshi4.github.io/pyCirclize/).
 
@@ -457,6 +488,29 @@ The enrichment plot shows top 20 GO terms, sorted by their significance (FDR adj
 More information: [Gowinda Tutorial](https://sourceforge.net/p/gowinda/wiki/Tutorial).
 
 ## Jaccard Plots
+Jaccard plots display the similarity of outlier genes between datasets as a heatmap.
+The Jaccard similarity is the number of genes shared by two gene lists divided by the number of genes in either list, ranging from 0 (no shared genes) to 1 (identical gene lists).
+Since Jaccard plots compare datasets, they are only generated if at least two datasets are defined in `config/main.yaml`, and their file paths contain only the selection type.
+For selscan, only datasets with ancestral alleles are included.
+
+### Datasets
+
+File path: `results/plots/jaccard/{selection_type}/m_{core_frq}.b1.top_{cutoff}.datasets.jaccard.svg`
+
+![Jaccard Heatmap (Dataset)](../images/betascan_dataset_comparison.jaccard_heatmap.svg)
+
+The outlier genes of all populations in a dataset are pooled, and each cell shows the Jaccard similarity between two datasets.
+The matrix is therefore symmetric, and the diagonal is always 1.
+
+### Populations
+
+File path: `results/plots/jaccard/{selection_type}/m_{core_frq}.b1.top_{cutoff}.populations.jaccard.svg`
+
+![Jaccard Heatmap (Population)](../images/betascan_population_comparison.jaccard_heatmap.svg)
+
+Each cell shows the Jaccard similarity of the outlier genes of the same population (column) between two datasets (row, e.g., "1kg_high_cov vs 1kg_low_cov"), without pooling.
+Only populations present in at least two datasets and only datasets of the same species are compared.
+Populations are ordered by the population groups defined in `config/main.yaml`.
 
 
 ## Upset Plots
